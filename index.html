@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>WorldCraft Online</title>
+<style type="text/css">
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #1a1a1a;
+}
+
+body {
+  font-family: 'Segoe Regular', Segoe, 'Segoe UI', Arial, sans-serif;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.tst {
+  overflow: auto;
+}
+
+.tab {
+  cursor: pointer;
+  font-size: 14px;
+  padding-left: 8px;
+  padding-right: 7px;
+  padding-top: 4px;
+  margin-left: 2px;
+}
+
+#propmap img {
+  vertical-align: -3px;
+}
+
+a:visited { font-weight: bold; text-decoration: none; }
+a:hover { font-weight: bold; text-decoration: none; }
+a:active { font-weight: bold; text-decoration: underline; }
+a:focus { font-weight: bold; text-decoration: underline; }
+
+.cur img { cursor: pointer; }
+
+.cm {
+  position: absolute;
+  opacity: 0.3;
+  text-align: center;
+  cursor: pointer;
+  background-color: rgba(0,0,0,0.5);
+  padding: 5px;
+  border-radius: 3px;
+}
+
+.cm2:hover { opacity: 1; }
+
+.tab2 { height: 100%; overflow: auto; width: 498px; }
+
+.textpack_div {
+  color: #AAA;
+  float: left;
+  font-size: 10px;
+  text-align: center;
+  margin-right: 8px;
+  margin-top: 2px;
+}
+
+.textpack_div img { cursor: pointer; }
+
+.selmur {
+  position: absolute;
+  margin-top: -3px;
+  cursor: s-resize;
+}
+
+.spannoaff { display: none; }
+
+#posa div {
+  display: inline;
+  margin-right: 4px;
+  padding: 2px;
+  padding-left: 6px;
+  padding-right: 6px;
+  background-color: #000;
+  border-radius: 5px;
+  color: #FFF;
+  cursor: pointer;
+  opacity: 0.7;
+  border: 1px solid #FFF;
+  transition: all 0.2s;
+}
+
+#posa div:hover {
+  background-color: #333;
+  border: 1px solid #AAA;
+  opacity: 1;
+}
+
+.menusaveload {
+  background-color: #444;
+  position: absolute;
+  display: none;
+  color: #DDD;
+  z-index: 3;
+  padding: 4px;
+  border: 1px solid #666;
+  border-radius: 3px;
+}
+
+.menuclick {
+  cursor: pointer;
+  color: #FFF;
+  padding: 2px;
+}
+
+.cachearmetable {
+  width: 100%;
+  font-size: 11px;
+  border: 0px;
+  padding: 0px;
+  border-collapse: collapse;
+}
+
+.cachearmetable tr td {
+  border: 0px;
+  padding: 0px;
+}
+
+.skyimg {
+  width: 96px;
+  height: 96px;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.mapimg {
+  width: 140px;
+  height: 140px;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.tabletmap tr td {
+  vertical-align: middle;
+}
+
+#supersize-btn {
+  padding: 8px 16px;
+  background-color: #ff6600;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  margin: 4px;
+  transition: all 0.3s;
+  font-weight: bold;
+}
+
+#supersize-btn:hover {
+  background-color: #ff8800;
+  box-shadow: 0 0 10px rgba(255, 102, 0, 0.5);
+}
+
+#supersize-btn.active {
+  background-color: #cc3300;
+}
+
+.toolbar {
+  background-color: #222;
+  padding: 8px;
+  border-bottom: 1px solid #444;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.toolbar-label {
+  color: #AAA;
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+canvas {
+  display: block;
+}
+
+#main-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+</style>
+
+<script type="text/javascript" src="glMatrix-0.9.5.min.js"></script>
+<script type="text/javascript" src="canvas3D.js"></script>
+
+<script language="JavaScript" type="text/javascript">
+
+var ie = document.all;
+var n = typeof window !== 'undefined' && !document.all;
+var isdrag = false;
+var x, y;
+var dobj;
+var plusang;
+var afav;
+var sebup, maxnbcar;
+var minmur = 0, maxmur = 128;
+var debut, clic = 0;
+var lastgoodname = '';
+var selectcanvas3D = 0;
+var superSizeMode = false;
+var superSizeMaxWidth = 1288;
+var superSizeMaxHeight = 568;
+
+function dg(id) {
+  return document.getElementById(id);
+}
+
+function initSuperSizeMode() {
+  var btn = dg('supersize-btn');
+  if (!btn) return;
+  
+  btn.addEventListener('click', function() {
+    superSizeMode = !superSizeMode;
+    
+    if (superSizeMode) {
+      btn.classList.add('active');
+      btn.textContent = 'Super Size: ON';
+      superSizeMaxWidth = Infinity;
+      superSizeMaxHeight = Infinity;
+    } else {
+      btn.classList.remove('active');
+      btn.textContent = 'Super Size: OFF';
+      superSizeMaxWidth = 1288;
+      superSizeMaxHeight = 568;
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initSuperSizeMode();
+  initApp();
+});
+
+function movemouse(e) {
+  var reaffiche = 0;
+
+  mousex = n ? e.clientX : event.clientX;
+  mousey = n ? e.clientY : event.clientY;
+  posy = n ? window.pageYOffset : document.body.scrollTop;
+
+  if (selectcanvas3D) {
+    if (typeof canvas_handleMouseMove === 'function') {
+      canvas_handleMouseMove(e);
+    }
+    return;
+  }
+
+  if (isdrag) {
+    var X = tx - x;
+    var Y = ty - y;
+
+    txxx = parseInt((mousex + X) / 8) * 8;
+    tyyy = parseInt((mousey + Y) / 8) * 8;
+
+    if (dobj.className == "selmur") {
+      if (tyyy < 0) tyyy = 0;
+      else if (dobj.id.substring(3, 4) == 'r') { if (tyyy > 144) { tyyy = 144; } }
+      else if (tyyy > 128) tyyy = 128;
+
+      if (dobj.id == "sel1") {
+        if (parseInt(dg("sel2").style.top) >= tyyy) return false;
+        minmur = 128 - tyyy;
+      }
+      else if (dobj.id == "sel2") {
+        if (parseInt(dg("sel1").style.top) <= tyyy) return false;
+        maxmur = 128 - tyyy;
+      }
+      else if (dobj.id == "selr1") {
+        if (parseInt(dg("selr2").style.top) >= tyyy) return false;
+        if (typeof MAJtoihigh === 'function') MAJtoihigh('max', 144 - tyyy);
+      }
+      else if (dobj.id == "selr2") {
+        if (parseInt(dg("selr1").style.top) <= tyyy) return false;
+        if (typeof MAJtoihigh === 'function') MAJtoihigh('min', 144 - tyyy);
+      }
+      dobj.style.top = tyyy + "px";
+      return false;
+    }
+    else if (dobj.id == "tt") {
+      dobj.style.left = txxx;
+      dobj.style.top = tyyy;
+      if (dobj.style.zIndex == "13") {
+        d2 = dg('dta');
+        d2.style.left = txxx;
+        d2.style.top = tyyy + 12;
+      }
+      return false;
+    }
+
+    else {
+      dw = parseInt(dobj.style.width);
+      dl = parseInt(dobj.style.left);
+      dt = parseInt(dobj.style.top);
+      dh = parseInt(dobj.style.height);
+
+      if (dobj.id == "mv") {
+        m = 0;
+        xm = superSizeMaxWidth - parseInt(dobj.offsetParent.style.left);
+        ym = superSizeMaxHeight - parseInt(dobj.offsetParent.style.top);
+      }
+      else if (dobj.id == "mvtst") {
+        m = 64;
+        xm = superSizeMaxWidth;
+        ym = superSizeMaxHeight;
+      }
+      else if (dobj.id == "mvtst3D") {
+        m = 64;
+        xm = superSizeMaxWidth;
+        ym = superSizeMaxHeight;
+      }
+      else if (dobj.id == "mvrot") {
+        m = -200;
+        xm = 200;
+        ym = 200;
+      }
+      else {
+        m = 16;
+        xm = superSizeMaxWidth - dw;
+        ym = superSizeMaxHeight - dh;
+      }
+
+      if (txxx < m) txxx = m;
+      if (tyyy < m) tyyy = m;
+      if (txxx > xm) txxx = xm;
+      if (tyyy > ym) tyyy = ym;
+
+      if (dobj.id == "mv") {
+        reaffiche = 1;
+        dobj.style.left = txxx;
+        dobj.style.top = tyyy;
+        dobj.offsetParent.style.width = dl + 8 + "px";
+        dobj.offsetParent.style.height = dt + 8 + "px";
+
+        dg("divinfosizex").style.display = 'block';
+        dg("divinfosizex").style.left = parseInt(dobj.offsetParent.style.left) + dl / 2 + 'px';
+        dg("divinfosizex").style.top = parseInt(dobj.offsetParent.style.top) - 20 + 'px';
+        dg("divinfosizex").innerHTML = (dl + 8) * 2;
+
+        dg("divinfosizey").style.display = 'block';
+        dg("divinfosizey").style.left = parseInt(dobj.offsetParent.style.left) + dl + 10 + 'px';
+        dg("divinfosizey").style.top = parseInt(dobj.offsetParent.style.top) + dt / 2 + 'px';
+        dg("divinfosizey").innerHTML = (dt + 8) * 2;
+
+        if (dobj.offsetParent.title.split(",")[1] && dobj.offsetParent.title.split(",")[1].substring(0, 3) == "toi") 
+          if (typeof MAJtoi === 'function') MAJtoi(dobj.offsetParent);
+      }
+      else if (dobj.id == "mvrot") {
+        dobj.style.left = txxx;
+        dobj.style.top = tyyy;
+
+        myt = dobj.offsetParent.title.split(".");
+        fang = retalp(dobj, txxx, tyyy);
+        af = parseInt(fang / 5) * 5 + parseInt(myt[4]);
+        if (!(af == afav)) {
+          plusang = af;
+          if (af >= 360) af -= 360;
+          if (!(0 <= af && af <= 360)) return;
+          if (typeof MAJangle === 'function') MAJangle(dobj, myt[1], af);
+          afav = af;
+        }
+      }
+      else if (dobj.id == "mvtst") {
+        d2 = dg("tst");
+        dobj.style.left = txxx;
+        dobj.style.top = tyyy;
+        d2.style.width = txxx + 16 - dg("canvas3D").offsetWidth;
+        d2.style.height = tyyy - 8;
+      }
+      else if (dobj.id == "mvtst3D") {
+        d2 = dg("canvas3D");
+        dobj.style.left = txxx;
+        dobj.style.top = tyyy;
+        d2.width = txxx + 16;
+        d2.height = tyyy - 8;
+        tst = dg("tst");
+        tst.style.left = txxx + 16;
+        dg("mvtst").style.left = dg("tst").offsetWidth + txxx;
+
+        if (typeof gl !== 'undefined') {
+          gl.viewportWidth = dg("canvas3D").clientWidth;
+          gl.viewportHeight = dg("canvas3D").clientHeight;
+          refresh_3D_affich = 1;
+        }
+      }
+      else {
+        if (parseInt(dobj.style.left) != txxx || parseInt(dobj.style.top) != tyyy) {
+          reaffiche = 1;
+          dobj.style.left = txxx;
+          dobj.style.top = tyyy;
+          if (dg('prearm')) dg('prearm').style.display = 'none';
+        }
+      }
+      if (reaffiche) change(dobj);
+    }
+    return false;
+  }
+
+  var d2 = n ? e.target : event.srcElement;
+  if (d2.title && d2.title.split(",")[0] == "arm") document.onmousemove = mousemv;
+}
+
+document.onmousemove = movemouse;
+
+function retalp(dobj, txxx, tyyy) {
+  ar = 0;
+  tx2 = 0;
+  ty2 = 0;
+  inv = 1;
+  zx = dobj.offsetParent.offsetWidth / 2;
+  zy = dobj.offsetParent.offsetHeight / 2;
+  txxx -= zx;
+  tyyy -= zy;
+  if (txxx < 0) { ar = 90; tx2 = -txxx; } else tx2 = txxx;
+  if (tyyy >= 0) { ar += 90; ty2 = tyyy; } else ty2 = -tyyy;
+  if (tyyy < 0 && txxx < 0) { inv = -1; }
+  if (tyyy > 0 && txxx >= 0) { ar += 180; inv = -1; }
+  if (tyyy <= 0 && txxx >= 0) { ar = 0; }
+  if (inv == -1) { buf = tx2; tx2 = ty2; ty2 = buf; }
+  return Math.atan(ty2 / tx2) * (180 / Math.PI) + ar;
+}
+
+function MAJangle(dobj, lienimg, af) {
+  var tx = dobj.offsetParent.offsetWidth;
+  var ty = dobj.offsetParent.offsetHeight;
+  var ctx = dobj.offsetParent.firstChild.getContext('2d');
+  ctx.save();
+  ctx.clearRect(0, 0, tx, ty);
+  ctx.translate(tx / 2, ty / 2);
+  ctx.rotate(-af * Math.PI / 180);
+  var img = new Image();
+  img.src = 'texture/obj/' + lienimg + '.png';
+  ctx.drawImage(img, -tx / 2, -ty / 2, tx, ty);
+  ctx.restore();
+}
+
+function deleteelem(dobj) {
+  var nomelemsup3D = dobj.id;
+  var ded = dg('mess');
+  plce = ded.value.indexOf(dobj.id + ",", 0);
+
+  plce2 = ded.value.indexOf("\n", plce);
+  if (plce > -1) {
+    var avi = ded.value.substring(plce, plce2 + "\n");
+    ded.value = ded.value.replace(avi, "");
+    ded.value = ded.value.replace("\n\n", "\n");
+    ded.value = ded.value.replace("\n\n", "\n");
+    if (ded.value.charAt(0) == "\n") { ded.value = ded.value.replace("\n", ""); }
+  }
+  dobj.id = "";
+  mouseup();
+  t = dg('tst');
+  t.removeChild(dobj);
+
+  if (typeof mess2_3D_supp === 'function') {
+    mess2_3D_supp(nomelemsup3D);
+  }
+}
+
+function selectmouse(e) {
+  clic++;
+  var fobj = n ? e.target : event.srcElement;
+  var topelement = n ? "HTML" : "BODY";
+
+  if (fobj.className == "cm") return false;
+  if (fobj.className == "cm cm2") return false;
+
+  if (typeof ejs_context_close === 'function') {
+    ejs_context_close();
+  }
+
+  if (fobj.id == "canvas3D") {
+    selectcanvas3D = 1;
+    canvas_lastMouseX = e.clientX;
+    canvas_lastMouseY = e.clientY;
+    document.onmousemove = movemouse;
+    return false;
+  }
+
+  while (fobj.tagName != topelement && fobj.className != "tra" && fobj.className != "selmur") {
+    fobj = n ? fobj.parentNode : fobj.parentElement;
+  }
+
+  if (fobj.className == "tra" || fobj.className == "selmur") {
+    isdrag = true;
+    dobj = fobj;
+    tx = parseInt(dobj.style.left);
+    ty = parseInt(dobj.style.top);
+    x = n ? e.clientX : event.clientX;
+    y = n ? e.clientY : event.clientY;
+    n ? dobj.style.opacity = .5 : dobj.style.filter = "alpha(opacity=50)";
+
+    document.onmousemove = movemouse;
+    return false;
+  }
+}
+
+function mouseup(e) {
+  if (selectcanvas3D == 1) {
+    selectcanvas3D = 0;
+    return;
+  }
+  if (dobj) {
+    if (dobj.id == "mvrot") {
+      dobj.style.top = dobj.offsetParent.firstChild.offsetHeight / 2 - 4 + "px";
+      dobj.style.left = dobj.offsetParent.firstChild.offsetWidth - 8 + "px";
+      myt = dobj.offsetParent.title.split(".");
+      if (plusang != 0) {
+        af = plusang;
+        if (af >= 360) af -= 360;
+        dobj.offsetParent.title = myt[0] + '.' + myt[1] + '.' + myt[2] + '.' + myt[3] + '.' + af;
+        plusang = 0;
+      }
+    }
+    n ? dobj.style.opacity = 1 : dobj.style.filter = "alpha(opacity=100)";
+
+    if (dobj.id.indexOf("ob") != -1 || dobj.id == "mv" || dobj.id == "mvrot") {
+      dg("divinfosizex").style.display = 'none';
+      dg("divinfosizey").style.display = 'none';
+      
+      var maxX = superSizeMaxWidth;
+      if ((parseInt(dobj.style.left) + parseInt(dobj.style.width)) > maxX) {
+        dobj.style.left = maxX - parseInt(dobj.style.width) + "px";
+      }
+      
+      change(dobj);
+      change(dobj);
+      if (dobj.id != "mv" && dobj.id != "mvrot" && typeof alorsaff === 'function') {
+        alorsaff(dobj);
+      }
+    }
+    dobj = "";
+  }
+  return isdrag = false;
+}
+
+function change(xx) {
+  if (xx.id == "mv" || xx.id == "mvrot") { xx = xx.offsetParent; }
+  if (xx == "fci") { tit = dg(xx).alt; e = 0; a = "ciel"; }
+  else if (xx == "fso") { tit = dg(xx).alt; e = 0; a = "sol"; }
+  else if (xx == "fto") { tit = dg(xx).alt; e = 0; a = "tou"; }
+  else if (xx == "env") { tit = dg(xx).alt; e = 0; a = "env"; }
+  else if (xx.id == "ammo1" || xx.id == "ammo2") { tit = xx.value; e = 0; a = xx.id; }
+  else if (xx.id == "inputmapname") { tit = xx.value; e = 0; a = "mapname"; }
+  else {
+    tit = xx.title;
+    a = xx.id;
+    e = parseInt(xx.style.left) * 2 + "," + parseInt(xx.style.top) * 2 + "," + parseInt(xx.style.width) * 2 + "," + parseInt(xx.style.height) * 2 + "," + parseInt(xx.style.zIndex);
+  }
+  if (tit.split(',')[0] == 'mur') {
+    if (xx.childNodes[1]) {
+      e += ',' + xx.childNodes[1].innerHTML;
+    }
+  }
+  if (a) {
+    var ded = dg('mess');
+    plce = ded.value.indexOf(a + ",", 0);
+    plce2 = ded.value.indexOf("\n", plce);
+    if (plce == -1) {
+      ded.value = a + "," + e + "\r\n" + ded.value;
+      if (typeof mess2_3D_obj === 'function') {
+        mess2_3D_obj(a + "," + e);
+      }
+    } else {
+      var avi = ded.value.substring(plce, plce2);
+      ded.value = ded.value.replace(avi, a + "," + tit + "," + e);
+      if (a == 'ciel' || a == 'sol' || a == 'tou' || a == 'env') {
+        if (typeof mess2_3D === 'function') {
+          mess2_3D();
+        }
+      } else if (typeof mess2_3D_obj === 'function') {
+        mess2_3D_obj(a + "," + tit + "," + e);
+      }
+    }
+  }
+}
+
+function nvca(nomelem, ta, col, sup, posx, posy, i, zind, murspe) {
+  if (nomelem == "obj" && col == '') {
+    if (dg('obj') && dg('obj').alt == "ct.ct.64.64") {
+      nvca('count', 24, '#8888dd');
+      return;
+    }
+    if (dg('obj') && dg('obj').alt == "terro.terro.64.64") {
+      nvca('terro', 24, '#dd8888');
+      return;
+    }
+  }
+
+  if (sup) caisseload = 1; else caisseload = 0;
+  if (!sup) sup = ta;
+  nc = nomelem;
+
+  if (!i) { for (var i = 1; dg('ob' + i); i++); i = "ob" + i; }
+  if (nomelem == "mur") nomelem = nomelem + "," + (dg('txtb') ? dg('txtb').alt : '');
+  if (nomelem == "caisse") nomelem = nomelem + "," + (dg('cai') ? dg('cai').alt : '');
+  if (nomelem == "obj") { if (caisseload) nomelem = col; else nomelem = nomelem + "," + (dg('obj') ? dg('obj').alt : ''); }
+  var divParent = dg('tst');
+
+  if (!divParent) return;
+
+  var nDiv = document.createElement('div');
+  nDiv.style.position = "absolute";
+  nDiv.className = "tra";
+  nDiv.id = i;
+  nDiv.style.cursor = "move";
+  if (col && col.length == 7) nDiv.style.backgroundColor = col;
+
+  if (!posx) posx = divParent.offsetWidth / 2 + divParent.scrollLeft;
+  if (!posy) posy = divParent.offsetHeight / 2 + divParent.scrollTop;
+
+  nDiv.style.left = posx + "px";
+  nDiv.style.top = posy + "px";
+  nDiv.style.width = sup + "px";
+  nDiv.style.height = ta + "px";
+
+  nDiv.title = nomelem;
+
+  divParent.appendChild(nDiv);
+  nDiv.style.zIndex = "9";
+
+  if (nomelem == "count") {
+    var nouveauLabel = document.createElement('img');
+    nouveauLabel.src = "gign.gif";
+    nouveauLabel.style.width = "24px";
+    nouveauLabel.style.height = "24px";
+    nDiv.style.zIndex = "5";
+    nDiv.appendChild(nouveauLabel);
+  }
+  else if (nomelem == "terro") {
+    var nouveauLabel = document.createElement('img');
+    nouveauLabel.src = "guerilla.gif";
+    nouveauLabel.style.width = "24px";
+    nouveauLabel.style.height = "24px";
+    nDiv.style.zIndex = "5";
+    nDiv.appendChild(nouveauLabel);
+  }
+
+  myt = nc.split(",");
+
+  if (nc == "caisse" || myt[0] == "caisse") {
+    var nouveauLabel = document.createElement('img');
+    if (myt[1]) t = "texture/t/" + myt[1].split('&')[0] + ".jpg";
+    else { t = dg('cai') ? dg('cai').src : ''; }
+    if (caisseload) {
+      t1 = sup; t2 = ta;
+    }
+    else {
+      t1 = dg('cai') ? dg('cai').width / 2 : 16;
+      t2 = dg('cai') ? dg('cai').height / 2 : 16;
+    }
+    nouveauLabel.src = t;
+    nouveauLabel.style.width = t1;
+    nouveauLabel.style.height = t2;
+    nDiv.style.zIndex = "2";
+    nDiv.style.width = t1;
+    nDiv.style.height = t2;
+    nDiv.appendChild(nouveauLabel);
+  }
+
+  if (nc == "obj") {
+    if (caisseload) { infoobj = nomelem.split("."); t1 = sup; t2 = ta; }
+    else { t = dg('obj'); infoobj = t ? t.alt.split(".") : ['obj', '', '64', '64']; t1 = infoobj[2] / 2; t2 = infoobj[3] / 2; }
+
+    if (!(infoobj[1] == "bpisc" || infoobj[1] == "bpisc2" || infoobj[1] == "bglas" || infoobj[1] == "bglas2" || infoobj[4]) && infoobj[1].substring(0, 3) != "toi") {
+      var nouveauLabel = document.createElement('img');
+      nouveauLabel.src = "texture/obj/" + infoobj[1] + ".png";
+      nouveauLabel.style.width = infoobj[2] / 2;
+      nouveauLabel.style.height = infoobj[3] / 2;
+      nDiv.style.zIndex = "2";
+      nDiv.style.width = t1;
+      nDiv.style.height = t2;
+      nDiv.appendChild(nouveauLabel);
+    }
+
+    if (infoobj[1] && infoobj[1].substring(0, 3) == "toi") {
+      nDiv.style.width = t1;
+      nDiv.style.height = t2;
+      var canvas = document.createElement('CANVAS');
+      canvas.setAttribute('width', infoobj[2] / 2);
+      canvas.setAttribute('height', infoobj[3] / 2);
+      nDiv.appendChild(canvas);
+      if (typeof MAJtoi === 'function') MAJtoi(nDiv);
+      var toit = 1;
+    }
+
+    if (!toit) toit = 0;
+
+    if ((infoobj[0].charAt(0) == "b" || infoobj[1].charAt(0) == "b" || toit) && infoobj[1] != "bcrate09a") {
+      nDiv.style.backgroundImage = "url(cadr.gif)";
+      var nDiv2 = document.createElement('div');
+      nDiv2.style.backgroundColor = "#ff8888";
+      nDiv2.style.position = "absolute";
+      nDiv2.className = "tra";
+      nDiv2.id = "mv";
+      nDiv2.style.cursor = "nw-resize";
+      nDiv2.style.backgroundImage = "url(res.png)";
+      nDiv2.style.top = t2 - 8 + "px";
+      nDiv2.style.left = t1 - 8 + "px";
+      nDiv2.style.width = "8px";
+      nDiv2.style.height = "8px";
+      nDiv.style.zIndex = "1";
+      nDiv.appendChild(nDiv2);
+    }
+
+    if (infoobj[0] == "bpisc" || infoobj[1] == "bpisc") nDiv.style.backgroundImage = "url(texture/obj/bpisc.png)";
+    if (infoobj[0] == "bpisc2" || infoobj[1] == "bpisc2") nDiv.style.backgroundImage = "url(texture/obj/bpisc2.png)";
+    if (infoobj[0] == "bglas" || infoobj[1] == "bglas") nDiv.style.backgroundImage = "url(texture/obj/glassblue2.png)";
+    if (infoobj[0] == "bglas2" || infoobj[1] == "bglas2") nDiv.style.backgroundImage = "url(texture/obj/bglassblue2.png)";
+
+    if (infoobj.length >= 5 && infoobj[4] != '-1') {
+      nDiv.style.width = infoobj[2] / 2 + "px";
+      nDiv.style.height = infoobj[3] / 2 + "px";
+      var canvas = document.createElement('CANVAS');
+      canvas.setAttribute('width', infoobj[2] / 2);
+      canvas.setAttribute('height', infoobj[3] / 2);
+      nDiv.appendChild(canvas);
+
+      if (!canvas.getContext) {
+        alert("Canvas is not supported");
+        deleteelem(nDiv);
+        return;
+      }
+
+      var nDiv2 = document.createElement('div');
+      nDiv2.style.backgroundColor = "#ff8888";
+      nDiv2.style.position = "absolute";
+      nDiv2.className = "tra";
+      nDiv2.id = "mvrot";
+      nDiv2.style.cursor = "crosshair";
+      nDiv2.style.backgroundImage = "url(rot.png)";
+      nDiv2.style.top = t2 / 2 - 4 + "px";
+      nDiv2.style.left = t1 - 8 + "px";
+      nDiv2.style.width = "8px";
+      nDiv2.style.height = "8px";
+      nDiv.style.zIndex = "1";
+      nDiv.appendChild(nDiv2);
+
+      if (typeof MAJangle === 'function') MAJangle(nDiv2, infoobj[1], infoobj[4]);
+    }
+  }
+  if (nc == "mur" || myt[0] == "mur") {
+    var nDiv2 = document.createElement('div');
+    nDiv2.style.backgroundColor = "#ff8888";
+    nDiv2.style.position = "absolute";
+    nDiv2.className = "tra";
+    nDiv2.id = "mv";
+    nDiv2.style.cursor = "nw-resize";
+    nDiv2.style.backgroundImage = "url(res.png)";
+    nDiv2.style.top = ta - 8 + "px";
+    nDiv2.style.left = sup - 8 + "px";
+    nDiv2.style.width = "8px";
+    nDiv2.style.height = "8px";
+    nDiv.appendChild(nDiv2);
+
+    nDiv.style.backgroundImage = "url(texture/t/" + nDiv.title.split(',')[1].split('&')[0] + ".jpg)";
+
+    if (nDiv.title.indexOf("plaf") != -1) {
+      nDiv.style.zIndex = "10";
+      var texpla = nDiv.title.split("-");
+      nDiv.style.backgroundImage = "url(texture/t/" + texpla[1] + ".jpg)";
+    }
+    else {
+      nDiv.style.zIndex = "1";
+      if (minmur != 0 || maxmur != 128 || murspe) {
+        var spanmur = document.createElement('span');
+        spanmur.className = "spannoaff";
+        murspe ? spanmur.innerHTML = murspe : spanmur.innerHTML = minmur + "-" + maxmur;
+        nDiv.appendChild(spanmur);
+      }
+    }
+  }
+  if (nc == "poly" || myt[0] == "poly") {
+    nDiv.style.backgroundColor = "";
+    nDiv.style.width = "128px";
+    nDiv.style.height = "128px";
+    var canvas = document.createElement('CANVAS');
+    canvas.setAttribute('width', 128);
+    canvas.setAttribute('height', 128);
+    nDiv.appendChild(canvas);
+
+    if (!canvas.getContext) {
+      alert("Canvas is not supported");
+      deleteelem(nDiv);
+      return;
+    }
+
+    var nDiv2 = document.createElement('div');
+    nDiv2.style.position = "absolute";
+    nDiv2.className = "tra";
+    nDiv2.id = "mv";
+    nDiv2.style.cursor = "nw-resize";
+    nDiv2.style.backgroundImage = "url(res.png)";
+    nDiv2.style.top = ta - 8 + "px";
+    nDiv2.style.left = sup - 8 + "px";
+    nDiv2.style.width = "8px";
+    nDiv2.style.height = "8px";
+    nDiv.appendChild(nDiv2);
+
+    var nDiv2 = document.createElement('div');
+    nDiv2.style.position = "absolute";
+    nDiv2.style.cursor = "pointer";
+    nDiv2.style.backgroundImage = "url(test.gif)";
+    nDiv2.style.width = "8px";
+    nDiv2.style.height = "8px";
+    nDiv2.style.zIndex = 6;
+    nDiv.appendChild(nDiv2);
+
+    var nDiv2 = document.createElement('div');
+    nDiv2.style.position = "absolute";
+    nDiv2.style.cursor = "pointer";
+    nDiv2.style.backgroundImage = "url(test2.gif)";
+    nDiv2.style.width = "8px";
+    nDiv2.style.height = "8px";
+    nDiv2.style.zIndex = 6;
+    nDiv.appendChild(nDiv2);
+
+    for (var ip = 0; ip < 5; ip++) {
+      var nDiv2 = document.createElement('div');
+      nDiv2.style.position = "absolute";
+      nDiv2.className = "tra";
+      nDiv2.id = "mvpoint";
+      nDiv2.style.cursor = "crosshair";
+      nDiv2.style.backgroundImage = "url(rot.png)";
+      if (ip == 0) {
+        nDiv2.style.left = "64px";
+        nDiv2.style.top = "20px";
+      }
+      else if (ip == 1) {
+        nDiv2.style.left = "32px";
+        nDiv2.style.top = "30px";
+      }
+      else if (ip == 2) {
+        nDiv2.style.left = "96px";
+        nDiv2.style.top = "30px";
+      }
+      else if (ip == 3) {
+        nDiv2.style.left = "40px";
+        nDiv2.style.top = "100px";
+      }
+      else if (ip == 4) {
+        nDiv2.style.left = "84px";
+        nDiv2.style.top = "100px";
+      }
+      nDiv2.style.width = "8px";
+      nDiv2.style.height = "8px";
+      nDiv.style.zIndex = 4;
+      nDiv.appendChild(nDiv2);
+    }
+    if (typeof MAJpoli === 'function') MAJpoli(nDiv);
+  }
+
+  if (!zind) nDiv.style.zIndex = parseInt(nDiv.style.zIndex) + 10 * parseInt(dg('etage') ? dg('etage').value : 0);
+  else nDiv.style.zIndex = zind;
+}
+
+function MAJpoli(div) {
+  var ta = div.offsetHeight;
+  var sup = div.offsetWidth;
+
+  var canvas = div.childNodes[0];
+  var bplus = div.childNodes[2];
+  var bmoins = div.childNodes[3];
+
+  bplus.style.top = ta + 2 + "px";
+  bplus.style.left = sup - 24 + "px";
+
+  bmoins.style.top = ta + 2 + "px";
+  bmoins.style.left = sup - 12 + "px";
+}
+
+function MAJtoi(div) {
+  var timg = div.title.split('.')[5];
+
+  if (!timg) timg = "=0cstrike_mj2sg";
+  var timg = "texture/t/" + timg + ".jpg";
+
+  var tmp_img = new Image();
+  tmp_img.onload = function() { MAJtoi2(div); };
+  tmp_img.src = timg;
+}
+
+function MAJtoi2(div) {
+  var x = div.offsetWidth;
+  var y = div.offsetHeight;
+  div.firstChild.setAttribute('width', x);
+  div.firstChild.setAttribute('height', y);
+  var timg = div.title.split('.')[5];
+  var type = div.title.split('.')[1];
+
+  if (!timg) timg = "=0cstrike_mj2sg";
+  var timg = "texture/t/" + timg + ".jpg";
+
+  var ctx = div.firstChild.getContext('2d');
+  var img = new Image();
+  img.src = timg;
+  var pat = ctx.createPattern(img, "repeat");
+  ctx.translate(0, 0);
+  ctx.save();
+
+  if (type == "toi1" || type == "toi9") {
+    with (ctx) {
+      fillStyle = pat;
+      beginPath();
+      moveTo(0, 0);
+      lineTo(x, y);
+      lineTo(0, y);
+      if (type == "toi1") rotate(90 * Math.PI / 180);
+      stroke();
+      fill();
+    }
+    ctx.restore();
+    ctx.save();
+    var pat = ctx.createPattern(img, "repeat");
+    with (ctx) {
+      ctx.save();
+      fillStyle = pat;
+      beginPath();
+      moveTo(0, 0);
+      lineTo(x, y);
+      lineTo(x, 0);
+      if (type == "toi1") rotate(180 * Math.PI / 180);
+      else if (type == "toi9") rotate(270 * Math.PI / 180);
+      stroke();
+      fill();
+    }
+  }
+  else if (type == "toi2" || type == "toi4" || type == "toi6" || type == "toi8") {
+    with (ctx) {
+      fillStyle = pat;
+      beginPath();
+      moveTo(0, 0);
+      lineTo(x, 0);
+      lineTo(x, y);
+      lineTo(0, y);
+      if (type == "toi2") rotate(180 * Math.PI / 180);
+      else if (type == "toi4") rotate(90 * Math.PI / 180);
+      else if (type == "toi6") rotate(270 * Math.PI / 180);
+      stroke();
+      fill();
+    }
+  }
+}
+
+function initApp() {
+  document.onmousedown = selectmouse;
+  document.onmouseup = mouseup;
+  console.log('WorldCraft Online initialized');
+}
+
+</script>
+
+</head>
+<body>
+
+<div id="main-container">
+  <div class="toolbar">
+    <span class="toolbar-label">Super Size Mode:</span>
+    <button id="supersize-btn">Super Size: OFF</button>
+  </div>
+  
+  <div id="main" style="width:100%; height:calc(100% - 40px); display:flex; position:relative;">
+    <div id="tst" class="tst" style="position:relative; width:100%; height:100%; background-color:#333; overflow:auto;"></div>
+    <div id="dta" style="position:absolute; display:none; z-index:13;"></div>
+    <canvas id="canvas3D" style="position:absolute; width:512px; height:512px; background-color:#000;"></canvas>
+  </div>
+
+  <textarea id="mess" style="display:none;"></textarea>
+  <div id="divinfosizex" style="position:absolute; display:none; background-color:#FFF; color:#000; padding:2px 4px; font-size:10px; z-index:100;"></div>
+  <div id="divinfosizey" style="position:absolute; display:none; background-color:#FFF; color:#000; padding:2px 4px; font-size:10px; z-index:100;"></div>
+  
+  <img id="fci" alt="" style="display:none;">
+  <img id="fso" alt="" style="display:none;">
+  <img id="fto" alt="" style="display:none;">
+  <img id="env" alt="" style="display:none;">
+  <img id="obj" alt="obj.obj.64.64" style="display:none;">
+  <img id="cai" alt="" style="display:none;">
+  <img id="txtb" alt="" style="display:none;">
+  <input id="ammo1" type="hidden" value="">
+  <input id="ammo2" type="hidden" value="">
+  <input id="inputmapname" type="hidden" value="">
+  <select id="etage" style="display:none;"><option value="0">0</option></select>
+  <div id="prearm" style="display:none;"></div>
+</div>
+
+</body>
+</html>
